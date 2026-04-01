@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍓 Strawberry's Cozy Library</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700&display=swap');
+
+  :root {
+    --pink: #f9c6d0;
+    --pink-dark: #f0a0b0;
+    --pink-light: #fde8ed;
+    --yellow: #fff3b0;
+    --yellow-warm: #ffe88a;
+    --yellow-glow: #fff9d6;
+    --cream: #fdf6ec;
+    --brown: #c87941;
+    --brown-dark: #8b5c2a;
+    --wood: #d4956a;
+    --green: #8fbc8f;
+    --green-dark: #5a8a5a;
+    --text: #5a3a2a;
+    --text-light: #9a6a5a;
+    --shelf: #c97b4b;
+    --shelf-dark: #a05a30;
+    --window-blue: #c9e8f5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    overflow: hidden;
+    user-select: none;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { position: absolute; inset: 0; display: none; }
+  .screen.active { display: flex; }
+
+  /* ===== TITLE SCREEN ===== */
+  #title-screen {
+    background: linear-gradient(160deg, var(--pink-light) 0%, var(--yellow-glow) 60%, var(--yellow) 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .title-deco {
+    font-size: 64px;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 4px 8px rgba(200,100,100,0.2));
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+  .title-main {
+    font-family: 'Baloo 2', cursive;
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--brown-dark);
+    text-shadow: 2px 3px 0px var(--pink-dark);
+    text-align: center;
+    line-height: 1.1;
+  }
+  .title-sub {
+    font-size: 16px;
+    color: var(--text-light);
+    text-align: center;
+    font-weight: 600;
+  }
+  .start-btn {
+    margin-top: 8px;
+    background: linear-gradient(135deg, var(--pink-dark), var(--pink));
+    border: 3px solid var(--brown);
+    border-radius: 50px;
+    padding: 14px 44px;
+    font-family: 'Baloo 2', cursive;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--brown-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 6px 0 var(--brown), 0 8px 16px rgba(0,0,0,0.1);
+  }
+  .start-btn:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--brown), 0 12px 20px rgba(0,0,0,0.15); }
+  .start-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--brown); }
+
+  .tasks-preview {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    max-width: 480px;
+  }
+  .task-chip {
+    background: white;
+    border: 2px solid var(--pink-dark);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brown);
+    animation: pop-in 0.4s both;
+  }
+  @keyframes pop-in { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* ===== GAME SCREEN ===== */
+  #game-screen {
+    flex-direction: column;
+    background: linear-gradient(180deg, #ffe8b5 0%, var(--cream) 100%);
+  }
+
+  /* HUD */
+  .hud {
+    height: 56px;
+    background: linear-gradient(90deg, var(--pink-dark), var(--pink), var(--yellow-warm));
+    border-bottom: 3px solid var(--brown);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    z-index: 100;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    flex-shrink: 0;
+  }
+  .hud-score {
+    font-family: 'Baloo 2', cursive;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--brown-dark);
+    background: white;
+    padding: 4px 14px;
+    border-radius: 20px;
+    border: 2px solid var(--brown);
+  }
+  .hud-tasks {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .task-indicator {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 2px solid;
+    transition: all 0.3s;
+  }
+  .task-indicator.pending { background: var(--yellow); border-color: var(--yellow-warm); color: var(--brown); }
+  .task-indicator.done { background: #b8f0b8; border-color: #5a8a5a; color: #2a5a2a; text-decoration: line-through; }
+  .hud-char { font-size: 13px; font-weight: 700; color: var(--brown-dark); }
+
+  /* GAME WORLD */
+  .game-world {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ROOM */
+  .room {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* FLOOR */
+  .floor {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 25%;
+    background: repeating-linear-gradient(90deg, #e8c89a 0px, #e8c89a 59px, #d4a870 60px);
+    border-top: 3px solid var(--brown);
+  }
+  .floor::after {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;bottom:0;
+    background: repeating-linear-gradient(0deg, transparent 0px, transparent 59px, rgba(0,0,0,0.05) 60px);
+  }
+
+  /* WALL */
+  .wall {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 75%;
+    background: linear-gradient(180deg, #f7d9c4 0%, #f5cdb8 100%);
+  }
+  .wall-pattern {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 20px 20px, rgba(255,200,180,0.3) 2px, transparent 2px);
+    background-size: 40px 40px;
+  }
+
+  /* WINDOW */
+  .window-obj {
+    position: absolute;
+    top: 30px; right: 80px;
+    width: 120px; height: 140px;
+    background: var(--window-blue);
+    border: 6px solid var(--wood);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: inset 0 0 20px rgba(100,200,255,0.3), 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .window-obj::after {
+    content:'';
+    position:absolute;
+    left:50%; top:0; bottom:0;
+    width:4px;
+    background:var(--wood);
+    transform:translateX(-50%);
+  }
+  .window-obj::before {
+    content:'';
+    position:absolute;
+    top:50%; left:0; right:0;
+    height:4px;
+    background:var(--wood);
+  }
+  .window-glow {
+    position:absolute;
+    top:36px; right:76px;
+    width:128px; height:148px;
+    background: radial-gradient(ellipse, rgba(255,248,200,0.5) 0%, transparent 70%);
+    pointer-events:none;
+    z-index:2;
+  }
+
+  /* PLANTS */
+  .plant {
+    position: absolute;
+    cursor: pointer;
+    transition: transform 0.2s;
+    z-index: 5;
+  }
+  .plant:hover { transform: scale(1.1); }
+  .plant.watered .plant-pot::after { content: '💧'; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 16px; }
+  #plant1 { bottom: calc(25% + 2px); right: 66px; }
+  #plant2 { bottom: calc(25% + 2px); right: 180px; }
+
+  /* SHELVES */
+  .shelf {
+    position: absolute;
+    left: 20px;
+    height: 18px;
+    background: linear-gradient(180deg, var(--shelf) 0%, var(--shelf-dark) 100%);
+    border-radius: 4px;
+    box-shadow: 0 5px 0 var(--shelf-dark), 0 6px 8px rgba(0,0,0,0.2);
+    z-index: 10;
+  }
+  .shelf::before {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;
+    height:4px;
+    background:rgba(255,255,255,0.3);
+    border-radius:4px 4px 0 0;
+  }
+  #shelf1 { top: 60px; width: 260px; }
+  #shelf2 { top: 140px; width: 260px; }
+  #shelf3 { top: 220px; width: 260px; }
+
+  /* SHELF LABELS */
+  .shelf-label {
+    position: absolute;
+    right: -2px;
+    top: -20px;
+    font-size: 10px;
+    font-weight: 800;
+    color: white;
+    background: var(--brown-dark);
+    padding: 2px 7px;
+    border-radius: 8px;
+    z-index: 20;
+  }
+
+  /* DESK */
+  .desk {
+    position: absolute;
+    bottom: 25%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    z-index: 20;
+  }
+  .desk-top {
+    height: 24px;
+    background: linear-gradient(180deg, #d4956a, var(--brown));
+    border-radius: 8px 8px 0 0;
+    border: 3px solid var(--brown-dark);
+    position: relative;
+  }
+  .desk-top::after {
+    content:'📚';
+    position:absolute;
+    top:-8px; left:10px;
+    font-size:18px;
+  }
+  .desk-body {
+    height: 50px;
+    background: linear-gradient(180deg, var(--brown), var(--brown-dark));
+    border: 3px solid var(--brown-dark);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+  }
+
+  /* BOOKS on shelves */
+  .book {
+    position: absolute;
+    width: 22px;
+    height: 42px;
+    border-radius: 3px 3px 3px 3px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 15;
+    border: 2px solid rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    writing-mode: vertical-rl;
+    font-weight: 700;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+  .book::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: rgba(0,0,0,0.15);
+  }
+  .book:hover { transform: translateY(-6px) scale(1.05); box-shadow: 0 8px 16px rgba(0,0,0,0.2); }
+  .book.selected { transform: translateY(-12px) scale(1.08); box-shadow: 0 12px 24px rgba(200,100,100,0.4); outline: 3px solid var(--pink-dark); z-index: 50; }
+  .book.scattered {
+    z-index: 30;
+    box-shadow: 2px 4px 8px rgba(0,0,0,0.2);
+  }
+
+  /* CUSTOMERS */
+  .customer {
+    position: absolute;
+    bottom: calc(25% + 2px);
+    font-size: 36px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    z-index: 25;
+    filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.2));
+  }
+  .customer:hover { transform: scale(1.1) translateY(-4px); }
+  .customer-bubble {
+    position: absolute;
+    bottom: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 2px solid var(--pink-dark);
+    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--brown-dark);
+    white-space: nowrap;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    z-index: 40;
+  }
+  .customer-bubble::after {
+    content:'';
+    position:absolute;
+    bottom:-8px; left:50%;
+    transform:translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--pink-dark);
+  }
+
+  /* CAT */
+  .cat-obj {
+    position: absolute;
+    bottom: calc(25% + 2px);
+    font-size: 40px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    z-index: 25;
+    filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.15));
+    animation: cat-idle 4s ease-in-out infinite;
+  }
+  @keyframes cat-idle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  .cat-obj:hover { animation: none; transform: scale(1.2) rotate(-5deg); }
+  .cat-bubble {
+    position:absolute;
+    bottom:50px; left:-20px;
+    background: white;
+    border: 2px solid var(--pink-dark);
+    border-radius: 12px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--brown-dark);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  }
+  .cat-obj:hover .cat-bubble { opacity: 1; }
+
+  /* CHARACTER */
+  .character {
+    position: absolute;
+    bottom: 25%;
+    width: 64px;
+    height: 110px;
+    transition: left 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 35;
+    filter: drop-shadow(3px 5px 5px rgba(0,0,0,0.18));
+    cursor: default;
+  }
+  .character svg { width: 64px; height: 110px; }
+  .character.moving-right { transform: scaleX(1); }
+  .character.moving-left { transform: scaleX(-1); }
+
+  /* walking bob */
+  @keyframes char-walk { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+  .character.walk-anim svg { animation: char-walk 0.35s ease-in-out infinite; }
+
+  .char-name {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--brown-dark);
+    white-space: nowrap;
+    background: rgba(255,255,255,0.85);
+    padding: 1px 7px;
+    border-radius: 8px;
+    border: 1px solid var(--pink-dark);
+  }
+
+  /* HELD BOOK */
+  .held-book {
+    position: absolute;
+    top: 10px;
+    right: -18px;
+    font-size: 20px;
+    animation: bounce-book 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes bounce-book { from{transform:rotate(-10deg)} to{transform:rotate(10deg)} }
+
+  /* NOTIFICATIONS */
+  .notification {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 3px solid var(--pink-dark);
+    border-radius: 20px;
+    padding: 10px 24px;
+    font-family: 'Baloo 2', cursive;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--brown-dark);
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    animation: notif-in 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+  @keyframes notif-in { from{transform:translateX(-50%) translateY(-20px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
+
+  /* SCORE POP */
+  .score-pop {
+    position: fixed;
+    font-family: 'Baloo 2', cursive;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--brown-dark);
+    pointer-events: none;
+    z-index: 300;
+    animation: score-fly 1.2s ease-out forwards;
+  }
+  @keyframes score-fly { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-80px);opacity:0} }
+
+  /* WIN SCREEN */
+  #win-screen {
+    background: linear-gradient(160deg, var(--pink-light) 0%, var(--yellow-glow) 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 500;
+  }
+  .win-emoji { font-size: 80px; animation: spin-in 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes spin-in { from{transform:scale(0) rotate(-180deg)} to{transform:scale(1) rotate(0)} }
+  .win-title {
+    font-family: 'Baloo 2', cursive;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--brown-dark);
+    text-shadow: 2px 3px 0 var(--pink-dark);
+    text-align: center;
+  }
+  .win-score {
+    font-family: 'Baloo 2', cursive;
+    font-size: 24px;
+    color: var(--brown);
+    background: white;
+    padding: 8px 28px;
+    border-radius: 30px;
+    border: 3px solid var(--pink-dark);
+  }
+  .confetti-wrap { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .conf-dot {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    animation: conf-fall linear forwards;
+  }
+  @keyframes conf-fall { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+  /* MOVE HINT */
+  .move-hint {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-light);
+    background: rgba(255,255,255,0.8);
+    padding: 4px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--pink-dark);
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* CANDLE & LAMP DECORATIONS */
+  .lamp {
+    position: absolute;
+    font-size: 28px;
+    z-index: 5;
+    animation: lamp-glow 2s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 8px rgba(255,220,100,0.8));
+  }
+  @keyframes lamp-glow { from{filter:drop-shadow(0 0 6px rgba(255,220,100,0.6))} to{filter:drop-shadow(0 0 16px rgba(255,200,80,1))} }
+
+  /* SHELF SLOT HIGHLIGHT */
+  .shelf-slot {
+    position: absolute;
+    top: -44px;
+    height: 44px;
+    width: 26px;
+    border: 2px dashed transparent;
+    border-radius: 4px;
+    transition: all 0.2s;
+    z-index: 12;
+  }
+  .shelf-slot.lit {
+    border-color: var(--pink-dark);
+    background: rgba(249,198,208,0.3);
+  }
+
+  /* RUGS */
+  .rug {
+    position: absolute;
+    bottom: 25%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 20px;
+    background: repeating-linear-gradient(90deg, #f9c6d0 0px, #f9c6d0 14px, #fff3b0 15px, #fff3b0 29px);
+    border-radius: 10px;
+    border: 2px solid var(--pink-dark);
+    z-index: 3;
+    opacity: 0.7;
+  }
+
+  /* READING CORNER */
+  .armchair {
+    position: absolute;
+    bottom: calc(25% + 2px);
+    right: 280px;
+    font-size: 36px;
+    z-index: 8;
+    filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.15));
+  }
+
+  .stars-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .star-spark {
+    position: absolute;
+    font-size: 14px;
+    opacity: 0;
+    animation: sparkle 3s ease-in-out infinite;
+  }
+  @keyframes sparkle { 0%,100%{opacity:0;transform:scale(0.5)} 50%{opacity:1;transform:scale(1)} }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen" class="screen active">
+  <div class="title-deco">🍓</div>
+  <div class="title-main">Strawberry's<br>Cozy Library</div>
+  <div class="title-sub">A warm & sweet librarian adventure ✨</div>
+  <div class="tasks-preview">
+    <div class="task-chip" style="animation-delay:0.1s">📚 Sort Books</div>
+    <div class="task-chip" style="animation-delay:0.2s">🌿 Water Plants</div>
+    <div class="task-chip" style="animation-delay:0.3s">🐱 Pet the Cat</div>
+    <div class="task-chip" style="animation-delay:0.4s">👩 Help Customers</div>
+    <div class="task-chip" style="animation-delay:0.5s">📖 Arrange Books</div>
+  </div>
+  <button class="start-btn" onclick="startGame()">Open the Library! 🔑</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-score">⭐ <span id="score-display">0</span></div>
+    <div class="hud-tasks" id="task-list"></div>
+    <div class="hud-char">🍓 Strawberry</div>
+  </div>
+
+  <!-- WORLD -->
+  <div class="game-world" id="game-world" onclick="handleWorldClick(event)">
+    <div class="room">
+      <div class="wall"><div class="wall-pattern"></div></div>
+      <div class="floor"></div>
+      <div class="window-glow"></div>
+
+      <!-- Window -->
+      <div class="window-obj"></div>
+
+      <!-- Stars/sparkles -->
+      <div class="stars-bg" id="stars-bg"></div>
+
+      <!-- Lamp decorations -->
+      <div class="lamp" style="top:38px;left:300px">🕯️</div>
+      <div class="lamp" style="top:38px;left:340px;animation-delay:1s">🕯️</div>
+
+      <!-- Armchair -->
+      <div class="armchair">🪑</div>
+
+      <!-- Rug -->
+      <div class="rug"></div>
+
+      <!-- Shelves -->
+      <div class="shelf" id="shelf1">
+        <div class="shelf-label">Mystery</div>
+      </div>
+      <div class="shelf" id="shelf2">
+        <div class="shelf-label">Romance</div>
+      </div>
+      <div class="shelf" id="shelf3">
+        <div class="shelf-label">Science</div>
+      </div>
+
+      <!-- Plants (near window) -->
+      <div class="plant" id="plant1" onclick="waterPlant(event,'plant1')">
+        <svg width="40" height="60" viewBox="0 0 40 60">
+          <rect x="12" y="40" width="16" height="18" rx="3" fill="#c97b4b" stroke="#8b5c2a" stroke-width="1.5"/>
+          <ellipse cx="20" cy="30" rx="14" ry="18" fill="#8fbc8f"/>
+          <ellipse cx="12" cy="28" rx="8" ry="10" fill="#a0cc90"/>
+          <ellipse cx="28" cy="28" rx="8" ry="10" fill="#a0cc90"/>
+          <ellipse cx="20" cy="22" rx="8" ry="10" fill="#b8dca8"/>
+          <line x1="20" y1="40" x2="20" y2="26" stroke="#5a8a5a" stroke-width="2"/>
+        </svg>
+        <div id="plant1-water" style="font-size:18px;text-align:center;opacity:0;transition:opacity 0.3s">💧</div>
+      </div>
+      <div class="plant" id="plant2" onclick="waterPlant(event,'plant2')">
+        <svg width="36" height="55" viewBox="0 0 36 55">
+          <rect x="10" y="38" width="16" height="16" rx="3" fill="#d4956a" stroke="#8b5c2a" stroke-width="1.5"/>
+          <ellipse cx="18" cy="28" rx="10" ry="14" fill="#a0cc90"/>
+          <ellipse cx="18" cy="20" rx="7" ry="8" fill="#c8e8b8"/>
+          <ellipse cx="10" cy="26" rx="7" ry="9" fill="#8fbc8f"/>
+          <ellipse cx="26" cy="26" rx="7" ry="9" fill="#8fbc8f"/>
+          <line x1="18" y1="38" x2="18" y2="24" stroke="#5a8a5a" stroke-width="1.5"/>
+        </svg>
+        <div id="plant2-water" style="font-size:18px;text-align:center;opacity:0;transition:opacity 0.3s">💧</div>
+      </div>
+
+      <!-- Desk -->
+      <div class="desk">
+        <div class="desk-top"></div>
+        <div class="desk-body"></div>
+      </div>
+
+      <!-- Cat -->
+      <div class="cat-obj" id="cat-obj" onclick="petCat(event)" style="right:340px">
+        🐱
+        <div class="cat-bubble" id="cat-bubble">Pet me! ~meow~</div>
+      </div>
+
+      <!-- Character: Strawberry Shortcake SVG -->
+      <div class="character" id="character" style="left:200px">
+        <svg viewBox="0 0 64 110" xmlns="http://www.w3.org/2000/svg" id="char-svg">
+          <!-- Green striped stockings (legs) -->
+          <rect x="22" y="84" width="9" height="22" rx="4" fill="#fff"/>
+          <rect x="22" y="84" width="9" height="5" rx="0" fill="#5dc85d"/>
+          <rect x="22" y="93" width="9" height="5" fill="#5dc85d"/>
+          <rect x="22" y="102" width="9" height="4" rx="2" fill="#5dc85d"/>
+          <rect x="33" y="84" width="9" height="22" rx="4" fill="#fff"/>
+          <rect x="33" y="84" width="9" height="5" fill="#5dc85d"/>
+          <rect x="33" y="93" width="9" height="5" fill="#5dc85d"/>
+          <rect x="33" y="102" width="9" height="4" rx="2" fill="#5dc85d"/>
+          <!-- Shoes -->
+          <ellipse cx="26" cy="107" rx="8" ry="5" fill="#e8356a"/>
+          <ellipse cx="37" cy="107" rx="8" ry="5" fill="#e8356a"/>
+          <circle cx="23" cy="105" r="3" fill="#ff6090"/>
+          <circle cx="34" cy="105" r="3" fill="#ff6090"/>
+          <!-- Skirt (pink polka dot) -->
+          <ellipse cx="32" cy="80" rx="18" ry="8" fill="#f472a0"/>
+          <rect x="16" y="58" width="32" height="26" rx="8" fill="#f472a0"/>
+          <!-- Polka dots on skirt -->
+          <circle cx="22" cy="64" r="2" fill="#e8356a" opacity="0.7"/>
+          <circle cx="30" cy="70" r="2" fill="#e8356a" opacity="0.7"/>
+          <circle cx="39" cy="63" r="2" fill="#e8356a" opacity="0.7"/>
+          <circle cx="43" cy="72" r="2" fill="#e8356a" opacity="0.7"/>
+          <circle cx="25" cy="75" r="2" fill="#e8356a" opacity="0.7"/>
+          <circle cx="36" cy="78" r="1.5" fill="#e8356a" opacity="0.7"/>
+          <!-- White top/blouse -->
+          <rect x="21" y="44" width="22" height="20" rx="7" fill="#fff"/>
+          <!-- Strawberry badge on shirt -->
+          <ellipse cx="32" cy="50" rx="5" ry="6" fill="#e8356a"/>
+          <ellipse cx="32" cy="47" rx="3" ry="2" fill="#5dc85d"/>
+          <circle cx="30" cy="51" r="0.8" fill="#fff" opacity="0.8"/>
+          <circle cx="33" cy="53" r="0.8" fill="#fff" opacity="0.8"/>
+          <!-- Arms -->
+          <!-- Left arm (hanging) -->
+          <path d="M21 50 Q10 58 12 68" stroke="#f9c4a0" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <ellipse cx="12" cy="69" rx="4" ry="4" fill="#f9c4a0"/>
+          <!-- Right arm (raised/waving) -->
+          <path d="M43 50 Q55 42 53 32" stroke="#f9c4a0" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <!-- Right hand (waving) -->
+          <ellipse cx="53" cy="30" rx="5" ry="5" fill="#f9c4a0"/>
+          <line x1="53" y1="25" x2="53" y2="22" stroke="#f9c4a0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="56" y1="26" x2="58" y2="23" stroke="#f9c4a0" stroke-width="2" stroke-linecap="round"/>
+          <line x1="50" y1="26" x2="48" y2="23" stroke="#f9c4a0" stroke-width="2" stroke-linecap="round"/>
+          <!-- Neck -->
+          <rect x="29" y="37" width="6" height="9" rx="3" fill="#f9c4a0"/>
+          <!-- Head -->
+          <ellipse cx="32" cy="30" rx="16" ry="17" fill="#f9c4a0"/>
+          <!-- Red hair flowing left -->
+          <path d="M17 28 Q5 36 8 52 Q14 60 20 56 Q16 46 18 36 Z" fill="#e8356a"/>
+          <path d="M16 22 Q4 18 6 32 Q10 42 16 40 Z" fill="#d42a58"/>
+          <!-- Red hair flowing right behind -->
+          <path d="M47 28 Q56 38 54 54 Q50 62 44 58 Q48 46 46 36 Z" fill="#e8356a"/>
+          <!-- Strawberry hat base (pink) -->
+          <ellipse cx="32" cy="17" rx="20" ry="12" fill="#f9a0c0"/>
+          <!-- Hat brim (green) -->
+          <rect x="10" y="20" width="44" height="6" rx="3" fill="#5dc85d"/>
+          <!-- Hat dome -->
+          <ellipse cx="32" cy="14" rx="18" ry="13" fill="#f9a0c0"/>
+          <!-- Hat seeds -->
+          <ellipse cx="24" cy="12" rx="2" ry="3" fill="#e8356a" opacity="0.7"/>
+          <ellipse cx="33" cy="8" rx="2" ry="3" fill="#e8356a" opacity="0.7"/>
+          <ellipse cx="42" cy="13" rx="2" ry="3" fill="#e8356a" opacity="0.7"/>
+          <ellipse cx="28" cy="18" rx="1.5" ry="2.5" fill="#e8356a" opacity="0.7"/>
+          <ellipse cx="37" cy="18" rx="1.5" ry="2.5" fill="#e8356a" opacity="0.7"/>
+          <!-- Hat top green leaves -->
+          <ellipse cx="32" cy="4" rx="5" ry="4" fill="#5dc85d"/>
+          <path d="M27 4 Q28 -1 32 2 Q36 -1 37 4 Q34 6 32 5 Q30 6 27 4Z" fill="#3aaa3a"/>
+          <!-- Face: eyes -->
+          <ellipse cx="27" cy="28" rx="3.5" ry="4" fill="#fff"/>
+          <ellipse cx="37" cy="28" rx="3.5" ry="4" fill="#fff"/>
+          <ellipse cx="27.5" cy="29" rx="2" ry="2.5" fill="#4a8a30"/>
+          <ellipse cx="37.5" cy="29" rx="2" ry="2.5" fill="#4a8a30"/>
+          <circle cx="28" cy="28.5" r="1" fill="#1a4a10"/>
+          <circle cx="38" cy="28.5" r="1" fill="#1a4a10"/>
+          <circle cx="28.8" cy="27.5" r="0.6" fill="white"/>
+          <circle cx="38.8" cy="27.5" r="0.6" fill="white"/>
+          <!-- Eyelashes -->
+          <line x1="24" y1="25" x2="23" y2="23" stroke="#333" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="26" y1="24" x2="25.5" y2="22.5" stroke="#333" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="34" y1="24" x2="33.5" y2="22.5" stroke="#333" stroke-width="0.8" stroke-linecap="round"/>
+          <line x1="36" y1="25" x2="36" y2="23" stroke="#333" stroke-width="0.8" stroke-linecap="round"/>
+          <!-- Freckles -->
+          <circle cx="25" cy="33" r="1" fill="#e89060" opacity="0.6"/>
+          <circle cx="28" cy="34.5" r="1" fill="#e89060" opacity="0.6"/>
+          <circle cx="36" cy="34.5" r="1" fill="#e89060" opacity="0.6"/>
+          <circle cx="39" cy="33" r="1" fill="#e89060" opacity="0.6"/>
+          <!-- Smile -->
+          <path d="M26 35 Q32 40 38 35" stroke="#e8356a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <!-- Rosy cheeks -->
+          <ellipse cx="23" cy="33" rx="4" ry="3" fill="#f9a0b8" opacity="0.4"/>
+          <ellipse cx="41" cy="33" rx="4" ry="3" fill="#f9a0b8" opacity="0.4"/>
+        </svg>
+        <div class="char-name">Strawberry ✨</div>
+        <div class="held-book" id="held-book" style="display:none">📗</div>
+      </div>
+
+      <!-- Customers will be injected here -->
+      <!-- Books will be injected here -->
+    </div>
+  </div>
+
+  <div class="move-hint">🖱️ Click anywhere to move · Click objects to interact</div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="win-screen" class="screen">
+  <div class="confetti-wrap" id="confetti"></div>
+  <div class="win-emoji">🏆</div>
+  <div class="win-title">Library's in Order!<br>Amazing job! 🍓✨</div>
+  <div class="win-score">⭐ Final Score: <span id="final-score">0</span></div>
+  <button class="start-btn" onclick="restartGame()">Play Again! 🔄</button>
+</div>
+
+<script>
+// ===== GAME STATE =====
+let score = 0;
+let selectedBook = null;
+let charX = 200;
+let isMoving = false;
+const CHAR_SPEED = 380;
+const FLOOR_Y = 0;
+
+const tasks = {
+  sortBooks: { label: '📚 Sort 3 books', done: false, count: 0, need: 3 },
+  waterPlants: { label: '🌿 Water both plants', done: false, count: 0, need: 2 },
+  petCat: { label: '🐱 Pet the cat', done: false },
+  helpCustomers: { label: '👩 Help 2 customers', done: false, count: 0, need: 2 },
+  arrangeBooks: { label: '📖 Arrange 3 books', done: false, count: 0, need: 3 },
+};
+
+// Book data: id, color, genre, shelf, x, y (scattered), onShelf
+const SHELVES = {
+  'Mystery': { shelfId: 'shelf1', genres: ['Mystery','Thriller','Detective'] },
+  'Romance': { shelfId: 'shelf2', genres: ['Romance','Love','Drama'] },
+  'Science': { shelfId: 'shelf3', genres: ['Science','Nature','Tech'] },
+};
+
+const BOOKS_DATA = [
+  { id:'b1', color:'#e05a6a', label:'MYS', genre:'Mystery', shelf:'Mystery', x:80, y:null, onShelf:false, emoji:'🔍' },
+  { id:'b2', color:'#e8a0c8', label:'ROM', genre:'Romance', shelf:'Romance', x:160, y:null, onShelf:false, emoji:'💕' },
+  { id:'b3', color:'#6ab0e8', label:'SCI', genre:'Science', shelf:'Science', x:420, y:null, onShelf:false, emoji:'🔬' },
+  { id:'b4', color:'#c870e8', label:'MYS', genre:'Mystery', shelf:'Mystery', x:500, y:null, onShelf:false, emoji:'🕵️' },
+  { id:'b5', color:'#e8c870', label:'ROM', genre:'Romance', shelf:'Romance', x:560, y:null, onShelf:false, emoji:'🌹' },
+  { id:'b6', color:'#70c878', label:'SCI', genre:'Science', shelf:'Science', x:620, y:null, onShelf:false, emoji:'🌿' },
+];
+
+// Shelf positions: left starts at 24px, books are 24px wide with 2px gap
+const SHELF_BOOK_START = 26;
+const BOOK_SLOT_W = 26;
+
+let shelfCounts = { Mystery: 0, Romance: 0, Science: 0 };
+let plantWatered = { plant1: false, plant2: false };
+let catPetted = false;
+let customersHelped = 0;
+let customerData = [];
+let moveTarget = null;
+let pendingAction = null;
+let lastTimestamp = null;
+let animFrame = null;
+let worldWidth = 800;
+
+// ===== INIT =====
+function startGame() {
+  showScreen('game-screen');
+  worldWidth = document.getElementById('game-world').offsetWidth;
+  initSparkles();
+  initBooks();
+  initCustomers();
+  renderTasks();
+  renderScore();
+  spawnCustomers();
+  requestAnimationFrame(gameLoop);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function initSparkles() {
+  const bg = document.getElementById('stars-bg');
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('div');
+    s.className = 'star-spark';
+    s.textContent = ['✨','⭐','🌟','💫'][Math.floor(Math.random()*4)];
+    s.style.left = Math.random()*90+'%';
+    s.style.top = Math.random()*60+'%';
+    s.style.animationDelay = Math.random()*3+'s';
+    bg.appendChild(s);
+  }
+}
+
+function initBooks() {
+  const world = document.querySelector('.room');
+  const floorH = world.offsetHeight * 0.25;
+  BOOKS_DATA.forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'book scattered';
+    el.id = b.id;
+    el.style.background = b.color;
+    el.style.left = b.x + 'px';
+    const ys = [40, 55, 70];
+    const yOff = ys[Math.floor(Math.random()*ys.length)];
+    b.y = world.offsetHeight - floorH - yOff;
+    el.style.top = b.y + 'px';
+    el.style.transform = `rotate(${(Math.random()*30-15)}deg)`;
+    el.title = b.genre;
+    el.innerHTML = `<span style="font-size:8px">${b.emoji}</span>`;
+    el.onclick = (e) => { e.stopPropagation(); handleBookClick(b.id); };
+    world.appendChild(el);
+  });
+}
+
+function getCustomerNeed() {
+  const genres = ['Mystery','Romance','Science'];
+  const genre = genres[Math.floor(Math.random()*genres.length)];
+  const emojis = { Mystery:'🔎', Romance:'💌', Science:'🧪' };
+  return { genre, emoji: emojis[genre] };
+}
+
+function initCustomers() {
+  customerData = [
+    { id:'c1', emoji:'👧', x: 480, need: getCustomerNeed(), helped: false },
+    { id:'c2', emoji:'👦', x: 560, need: getCustomerNeed(), helped: false },
+  ];
+}
+
+function spawnCustomers() {
+  customerData.forEach(c => {
+    const world = document.querySelector('.room');
+    const el = document.createElement('div');
+    el.className = 'customer';
+    el.id = c.id;
+    el.style.left = c.x + 'px';
+    el.innerHTML = `${c.emoji}<div class="customer-bubble">${c.need.emoji} ${c.need.genre}?</div>`;
+    el.onclick = (e) => { e.stopPropagation(); handleCustomerClick(c.id); };
+    world.appendChild(el);
+  });
+}
+
+// ===== RENDER =====
+function renderTasks() {
+  const list = document.getElementById('task-list');
+  list.innerHTML = '';
+  Object.entries(tasks).forEach(([k, t]) => {
+    const div = document.createElement('div');
+    div.className = 'task-indicator ' + (t.done ? 'done' : 'pending');
+    let label = t.label;
+    if (t.count !== undefined && !t.done) label += ` (${t.count}/${t.need})`;
+    div.textContent = label;
+    list.appendChild(div);
+  });
+}
+
+function renderScore() {
+  document.getElementById('score-display').textContent = score;
+}
+
+// ===== GAME LOOP =====
+function gameLoop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const dt = (timestamp - lastTimestamp) / 1000;
+  lastTimestamp = timestamp;
+  updateCharacter(dt);
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function updateCharacter(dt) {
+  const char = document.getElementById('character');
+  if (moveTarget === null) {
+    char.classList.remove('walk-anim');
+    return;
+  }
+  const dx = moveTarget - charX;
+  if (Math.abs(dx) < 4) {
+    charX = moveTarget;
+    moveTarget = null;
+    char.style.left = charX + 'px';
+    char.classList.remove('walk-anim');
+    if (pendingAction) { pendingAction(); pendingAction = null; }
+    return;
+  }
+  const step = Math.sign(dx) * Math.min(CHAR_SPEED * dt, Math.abs(dx));
+  charX += step;
+  char.style.left = charX + 'px';
+  char.style.transform = dx > 0 ? 'scaleX(1)' : 'scaleX(-1)';
+  char.classList.add('walk-anim');
+}
+
+// ===== CLICK HANDLERS =====
+function handleWorldClick(e) {
+  if (e.target.closest('.book') || e.target.closest('.customer') ||
+      e.target.closest('.cat-obj') || e.target.closest('.plant')) return;
+  const world = document.getElementById('game-world');
+  const rect = world.getBoundingClientRect();
+  const tx = e.clientX - rect.left - 22;
+  moveCharTo(Math.max(10, Math.min(tx, worldWidth - 60)), null);
+}
+
+function moveCharTo(x, action) {
+  moveTarget = x;
+  pendingAction = action;
+}
+
+// ===== BOOK LOGIC =====
+function handleBookClick(bookId) {
+  const book = BOOKS_DATA.find(b => b.id === bookId);
+  if (!book || book.onShelf) return;
+
+  if (selectedBook && selectedBook.id === bookId) {
+    // Deselect
+    document.getElementById(bookId).classList.remove('selected');
+    selectedBook = null;
+    document.getElementById('held-book').style.display = 'none';
+    return;
+  }
+
+  if (selectedBook) {
+    document.getElementById(selectedBook.id).classList.remove('selected');
+  }
+
+  selectedBook = book;
+  document.getElementById(bookId).classList.add('selected');
+  document.getElementById('held-book').style.display = 'block';
+  document.getElementById('held-book').textContent = book.emoji;
+
+  // Move near book
+  moveCharTo(Math.max(10, book.x - 30), () => {
+    showNotif(`Picked up ${book.emoji} ${book.genre} book!`);
+    // Now show shelf targets
+    highlightShelves(true);
+  });
+}
+
+function highlightShelves(on) {
+  // Visual hint: briefly flash shelf labels
+  const shelf = document.getElementById(SHELVES[selectedBook?.shelf]?.shelfId);
+  if (!shelf) return;
+  if (on) {
+    shelf.style.outline = '3px solid ' + '#f0a0b0';
+    shelf.style.outlineOffset = '4px';
+  } else {
+    shelf.style.outline = '';
+  }
+}
+
+// Place book when clicking on a shelf
+function tryPlaceBook(shelfName) {
+  if (!selectedBook) return;
+  if (selectedBook.shelf !== shelfName) {
+    showNotif(`❌ That's the ${shelfName} shelf! ${selectedBook.genre} books go on ${selectedBook.shelf}!`);
+    return;
+  }
+  // Correct shelf!
+  const shelfEl = document.getElementById(SHELVES[shelfName].shelfId);
+  const shelfRect = shelfEl.getBoundingClientRect();
+  const world = document.getElementById('game-world').getBoundingClientRect();
+  const bookEl = document.getElementById(selectedBook.id);
+
+  // Place on shelf visually
+  const slotX = SHELF_BOOK_START + shelfCounts[shelfName] * BOOK_SLOT_W;
+  bookEl.classList.remove('scattered', 'selected');
+  bookEl.style.transform = 'rotate(0deg)';
+  bookEl.style.left = slotX + 'px';
+  // Get shelf top from its position
+  const shelfTop = parseInt(shelfEl.style.top || shelfEl.offsetTop) - 44;
+  bookEl.style.top = shelfTop + 'px';
+  bookEl.style.zIndex = '15';
+  bookEl.onclick = null;
+
+  shelfCounts[shelfName]++;
+  selectedBook.onShelf = true;
+  highlightShelves(false);
+  document.getElementById('held-book').style.display = 'none';
+
+  // Score & tasks
+  score += 20;
+  popScore('+20', shelfRect.left - world.left + 30, shelfRect.top - world.top);
+  tasks.sortBooks.count++;
+  tasks.arrangeBooks.count++;
+  if (tasks.sortBooks.count >= tasks.sortBooks.need) tasks.sortBooks.done = true;
+  if (tasks.arrangeBooks.count >= tasks.arrangeBooks.need) tasks.arrangeBooks.done = true;
+
+  showNotif(`✅ Perfect! ${selectedBook.emoji} ${selectedBook.genre} shelved!`);
+  selectedBook = null;
+  renderTasks();
+  renderScore();
+  checkWin();
+}
+
+// ===== PLANT =====
+function waterPlant(e, plantId) {
+  e.stopPropagation();
+  if (plantWatered[plantId]) { showNotif('🌿 Already watered! Come back tomorrow~'); return; }
+  const plantEl = document.getElementById(plantId);
+  const rect = plantEl.getBoundingClientRect();
+  const world = document.getElementById('game-world').getBoundingClientRect();
+  const tx = rect.left - world.left - 20;
+  moveCharTo(tx, () => {
+    plantWatered[plantId] = true;
+    document.getElementById(plantId + '-water').style.opacity = '1';
+    score += 15;
+    popScore('+15', rect.left - world.left, rect.top - world.top);
+    tasks.waterPlants.count++;
+    if (tasks.waterPlants.count >= tasks.waterPlants.need) tasks.waterPlants.done = true;
+    showNotif('💧 Plant watered! It loves you!');
+    renderTasks();
+    renderScore();
+    checkWin();
+  });
+}
+
+// ===== CAT =====
+function petCat(e) {
+  e.stopPropagation();
+  const catEl = document.getElementById('cat-obj');
+  const rect = catEl.getBoundingClientRect();
+  const world = document.getElementById('game-world').getBoundingClientRect();
+  const tx = rect.left - world.left - 30;
+  moveCharTo(tx, () => {
+    if (!catPetted) {
+      catPetted = true;
+      tasks.petCat.done = true;
+      score += 25;
+      popScore('+25', rect.left - world.left, rect.top - world.top);
+      catEl.textContent = '😸';
+      catEl.innerHTML = '😸<div class="cat-bubble" style="opacity:1">Purrrr~ 💕</div>';
+      catEl.onclick = (ev) => { ev.stopPropagation(); showNotif('😸 The kitty is happy!'); };
+      showNotif('🐱 Purrfect! The cat loves you! +25⭐');
+    } else {
+      showNotif('😸 The cat purrs happily~');
+    }
+    renderTasks();
+    renderScore();
+    checkWin();
+  });
+}
+
+// ===== CUSTOMERS =====
+function handleCustomerClick(custId) {
+  const cust = customerData.find(c => c.id === custId);
+  if (!cust || cust.helped) return;
+  const custEl = document.getElementById(custId);
+  const rect = custEl.getBoundingClientRect();
+  const world = document.getElementById('game-world').getBoundingClientRect();
+  const tx = rect.left - world.left - 30;
+  moveCharTo(tx, () => {
+    if (selectedBook && selectedBook.genre === cust.need.genre) {
+      // Give them the book!
+      cust.helped = true;
+      document.getElementById(selectedBook.id).remove();
+      selectedBook.onShelf = true;
+      document.getElementById('held-book').style.display = 'none';
+      selectedBook = null;
+      score += 30;
+      popScore('+30', rect.left - world.left, rect.top - world.top);
+      custEl.innerHTML = `${cust.emoji}<div class="customer-bubble" style="border-color:#5a8a5a">Thank you! 😊</div>`;
+      custEl.onclick = null;
+      setTimeout(() => { custEl.style.opacity='0'; custEl.style.transition='opacity 1s'; }, 1500);
+      customersHelped++;
+      tasks.helpCustomers.count++;
+      if (tasks.helpCustomers.count >= tasks.helpCustomers.need) tasks.helpCustomers.done = true;
+      showNotif(`📚 Customer happy! They needed a ${cust.need.genre} book! +30⭐`);
+    } else {
+      // Guide them
+      showNotif(`👩 They want a ${cust.need.emoji} ${cust.need.genre} book! Pick one first!`);
+    }
+    renderTasks();
+    renderScore();
+    checkWin();
+  });
+}
+
+// ===== SHELF CLICK (for placing books) =====
+document.addEventListener('DOMContentLoaded', () => {});
+
+function handleWorldClick(e) {
+  // Check shelf clicks
+  const shelfEl = e.target.closest('.shelf');
+  if (shelfEl) {
+    if (selectedBook) {
+      const shelfName = Object.entries(SHELVES).find(([k,v]) => v.shelfId === shelfEl.id)?.[0];
+      if (shelfName) {
+        const rect = shelfEl.getBoundingClientRect();
+        const world = document.getElementById('game-world').getBoundingClientRect();
+        const tx = rect.left - world.left + 60;
+        moveCharTo(tx, () => tryPlaceBook(shelfName));
+        return;
+      }
+    }
+  }
+  if (e.target.closest('.book') || e.target.closest('.customer') ||
+      e.target.closest('.cat-obj') || e.target.closest('.plant')) return;
+  const world = document.getElementById('game-world');
+  const rect = world.getBoundingClientRect();
+  const tx = e.clientX - rect.left - 22;
+  moveCharTo(Math.max(10, Math.min(tx, worldWidth - 60)), null);
+}
+
+// ===== NOTIFICATIONS =====
+let notifTimeout = null;
+function showNotif(msg) {
+  let el = document.getElementById('notif');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'notification';
+    el.id = 'notif';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = 'notif-in 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+  el.style.display = 'block';
+  if (notifTimeout) clearTimeout(notifTimeout);
+  notifTimeout = setTimeout(() => { el.style.display = 'none'; }, 2800);
+}
+
+function popScore(text, x, y) {
+  const el = document.createElement('div');
+  el.className = 'score-pop';
+  el.textContent = text + '⭐';
+  el.style.left = (x + 50) + 'px';
+  el.style.top = (y + 70) + 'px';
+  document.getElementById('game-screen').appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+// ===== WIN CHECK =====
+function checkWin() {
+  const allDone = Object.values(tasks).every(t => t.done);
+  if (allDone) {
+    setTimeout(() => {
+      cancelAnimationFrame(animFrame);
+      document.getElementById('final-score').textContent = score;
+      showScreen('win-screen');
+      spawnConfetti();
+    }, 800);
+  }
+}
+
+function spawnConfetti() {
+  const wrap = document.getElementById('confetti');
+  const colors = ['#f9c6d0','#fff3b0','#a0cc90','#c8a0f0','#f0a0b0','#ffe88a'];
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div');
+    d.className = 'conf-dot';
+    d.style.left = Math.random()*100 + 'vw';
+    d.style.background = colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDuration = (2 + Math.random()*3) + 's';
+    d.style.animationDelay = Math.random()*2 + 's';
+    d.style.width = d.style.height = (8 + Math.random()*12) + 'px';
+    wrap.appendChild(d);
+  }
+}
+
+function restartGame() {
+  score = 0;
+  selectedBook = null;
+  charX = 200;
+  moveTarget = null;
+  pendingAction = null;
+  lastTimestamp = null;
+  plantWatered = { plant1: false, plant2: false };
+  catPetted = false;
+  customersHelped = 0;
+  shelfCounts = { Mystery: 0, Romance: 0, Science: 0 };
+  Object.values(tasks).forEach(t => {
+    t.done = false;
+    if (t.count !== undefined) t.count = 0;
+  });
+  // Clean up
+  document.getElementById('confetti').innerHTML = '';
+  document.querySelectorAll('.book, .customer').forEach(el => el.remove());
+  document.getElementById('cat-obj').textContent = '🐱';
+  document.getElementById('cat-obj').innerHTML = '🐱<div class="cat-bubble" id="cat-bubble">Pet me! ~meow~</div>';
+  document.getElementById('cat-obj').onclick = (e) => { e.stopPropagation(); petCat(e); };
+  document.getElementById('plant1-water').style.opacity = '0';
+  document.getElementById('plant2-water').style.opacity = '0';
+  // Reinit
+  BOOKS_DATA.forEach(b => b.onShelf = false);
+  initBooks();
+  initCustomers();
+  renderTasks();
+  renderScore();
+  spawnCustomers();
+  const charEl = document.getElementById('character');
+  charEl.style.left = '200px';
+  charEl.style.transform = 'scaleX(1)';
+  charEl.classList.remove('walk-anim');
+  showScreen('game-screen');
+  animFrame = requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
